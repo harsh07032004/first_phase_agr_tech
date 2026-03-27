@@ -31,12 +31,13 @@ export const phase3Schema = z.object({
 });
 
 export const querySchema = z.object({
-  query: z.string().min(1, 'Query is required'),
+  query: z.string().optional(),
   modelId: z.string().optional(),
   lang: z.string().optional(),
   category: z.string().optional(),
   farmContext: z.any().optional(),  // Full onboarding data for ML personalisation
   userId: z.string().optional(),
+  imageBase64: z.string().optional(),
 });
 
 // ML_ENDPOINT: POST /ml/feedback — farmer follow-up as implicit RLHF signal

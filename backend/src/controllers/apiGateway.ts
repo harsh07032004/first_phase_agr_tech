@@ -4,6 +4,7 @@ import {
   loginSchema, languageSchema, categorySchema,
   phase1Schema, phase2Schema, phase3Schema, querySchema, feedbackSchema
 } from '../validators';
+import { geminiService } from '../services/geminiService';
 
 // ────────────────────────────────────────────────────────────────────────────
 // When ML_BASE_URL is set in .env, all ML_ENDPOINT calls below should be
@@ -82,6 +83,12 @@ export const submitPhase = (phaseNumber: 1 | 2 | 3) => async (req: Request, res:
 export const handleQuery = async (req: Request, res: Response) => {
   try {
     const data = querySchema.parse(req.body);
+    
+    let finalQuery = data.query || "Please analyze this image.";
+    if (data.imageBase64) {
+      const imageContext = await geminiService.analyzeImage(data.imageBase64);
+      finalQuery = `${finalQuery}\n\n${imageContext}`;
+    }
 
     // ════════════════════════════════════════════════════════════════
     // ML_ENDPOINT: POST ML_BASE_URL/ml/query
@@ -96,13 +103,13 @@ export const handleQuery = async (req: Request, res: Response) => {
     // Expected ML response: { answer, lang, confidence, source }
     // ════════════════════════════════════════════════════════════════
     if (ML_BASE_URL) {
-      console.log(`[ML_ENDPOINT] Would POST ${ML_BASE_URL}/ml/query`);
+      console.log(`[ML_ENDPOINT] Would POST ${ML_BASE_URL}/ml/query with query length: ${finalQuery.length}`);
       // Uncomment when ML server is ready:
       // const mlRes = await fetch(`${ML_BASE_URL}/ml/query`, {
       //   method: 'POST',
       //   headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ML_API_KEY || '' },
       //   body: JSON.stringify({
-      //     query: data.query,
+      //     query: finalQuery,
       //     lang: data.lang,
       //     farm_context: data.farmContext,
       //     user_id: data.userId,
@@ -114,8 +121,9 @@ export const handleQuery = async (req: Request, res: Response) => {
 
     // Mock response (remove when ML_BASE_URL is active)
     await new Promise(r => setTimeout(r, 800));
+    const isImageQuery = !!data.imageBase64;
     res.json({
-      answer: `Advisory for "${data.query}" — crop: ${data.category}, lang: ${data.lang || 'en'}. [Mock — connect ML backend via ML_BASE_URL in .env]`,
+      answer: `Advisory for "${finalQuery.substring(0, 50)}..." — crop: ${data.category}, lang: ${data.lang || 'en'}. [Mock${isImageQuery ? ' with Image Analysis' : ''}]`,
       lang: data.lang || 'en',
       source: 'mock-model',
       confidence: 0.95

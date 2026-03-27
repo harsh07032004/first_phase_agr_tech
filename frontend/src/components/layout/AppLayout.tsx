@@ -5,7 +5,18 @@ import { WifiOff, Globe } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-const ALL_LANGUAGES = ['en', 'hi', 'bn', 'te', 'mr', 'ta', 'kn', 'gu', 'pa', 'ml'] as const;
+const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'hi', label: 'Hindi' },
+  { code: 'bn', label: 'Bengali' },
+  { code: 'te', label: 'Telugu' },
+  { code: 'mr', label: 'Marathi' },
+  { code: 'ta', label: 'Tamil' },
+  { code: 'kn', label: 'Kannada' },
+  { code: 'gu', label: 'Gujarati' },
+  { code: 'pa', label: 'Punjabi' },
+  { code: 'ml', label: 'Malayalam' },
+] as const;
 
 const Header: React.FC = () => {
   const { isOffline, language, setLanguage } = useAppStore();
@@ -16,11 +27,10 @@ const Header: React.FC = () => {
   const steps = ['/language', '/farm-state', '/onboarding', '/chat'];
   const stepIdx = steps.indexOf(location.pathname);
 
-  const cycleLang = () => {
-    const currentIdx = ALL_LANGUAGES.indexOf(language as any);
-    const next = ALL_LANGUAGES[(currentIdx + 1) % ALL_LANGUAGES.length];
-    setLanguage(next as any);
-    i18n.changeLanguage(next);
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newLang = e.target.value as any;
+    setLanguage(newLang);
+    i18n.changeLanguage(newLang);
   };
 
   return (
@@ -54,14 +64,19 @@ const Header: React.FC = () => {
             <span>Offline</span>
           </div>
         )}
-        <button
-          onClick={cycleLang}
-          title="Cycle language (EN → HI → BN → TE → ...)"
-          className="flex items-center gap-1.5 text-agri-olive hover:text-agri-green transition-colors px-3 py-1.5 rounded-full hover:bg-agri-green/10"
-        >
-          <Globe size={18} />
-          <span className="text-sm font-semibold uppercase">{language}</span>
-        </button>
+        <div className="relative flex items-center">
+          <Globe size={16} className="absolute left-2.5 text-agri-olive pointer-events-none" />
+          <select
+            value={language}
+            onChange={handleLanguageChange}
+            className="text-sm font-semibold uppercase bg-transparent text-agri-olive hover:text-agri-green transition-colors pl-8 pr-6 py-1.5 rounded-full hover:bg-agri-green/10 outline-none cursor-pointer appearance-none"
+            style={{ backgroundImage: 'url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236b705c\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center', backgroundSize: '12px' }}
+          >
+            {SUPPORTED_LANGUAGES.map(l => (
+              <option key={l.code} value={l.code}>{l.label}</option>
+            ))}
+          </select>
+        </div>
       </div>
     </header>
   );
